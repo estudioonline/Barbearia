@@ -47,13 +47,40 @@ function renderLastBooking(){
 let adminPin='';
 
 function render(){
- $('#serviceSelect').innerHTML='<option value="">Selecione...</option>'+services.map(s=>`<option value="${s.id}">${s.name} — ${money(s.price)} • ${s.duration} min</option>`).join('');
+ $('#serviceOptions').innerHTML=services.map(s=>`<button type="button" class="service-option" data-service="${s.id}" aria-pressed="false"><span class="service-option-name">${s.name}<small>${s.duration/60} horas de atendimento</small></span><span class="service-option-price">${money(s.price)}<span class="selection-mark" aria-hidden="true">✓</span></span></button>`).join('');
+ $$('[data-service]').forEach(button=>button.onclick=()=>{
+   const changed=$('#serviceSelect').value!==button.dataset.service;
+   $('#serviceSelect').value=button.dataset.service;
+   $$('[data-service]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+   clearBookingError();
+   if(changed&&$('#dateInput').value)slots();
+ });
 }
-function openModal(id){$(id).classList.add('show');$(id).setAttribute('aria-hidden','false')}
-function closeModal(id){$(id).classList.remove('show');$(id).setAttribute('aria-hidden','true')}
+function openModal(id){const modal=$(id);modal.returnFocus=document.activeElement;modal.classList.add('show');modal.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');modal.querySelector('button:not(.hidden)')?.focus({preventScroll:true})}
+function closeModal(id){const modal=$(id);modal.classList.remove('show');modal.setAttribute('aria-hidden','true');const active=$$('.modal.show').length>0;document.body.classList.toggle('modal-open',active);if(!active)modal.returnFocus?.focus({preventScroll:true})}
 let step=1;
-function setStep(n){step=n;$$('.form-step').forEach(x=>x.classList.toggle('active',+x.dataset.step===n));$$('[data-dot]').forEach(x=>x.classList.toggle('active',+x.dataset.dot<=n));if(n===3)summary()}
-function resetBooking(){render();$('#bookingForm').reset();$('#slots').innerHTML='';$('#timeInput').value='';setStep(1)}
+function clearBookingError(){$('#bookingError').classList.add('hidden')}
+function bookingError(message){const error=$('#bookingError');error.textContent=message;error.classList.remove('hidden');$('#bookingForm').scrollTop=0;return false}
+function setStep(n){
+ step=n;clearBookingError();
+ $$('.form-step').forEach(x=>{const active=+x.dataset.step===n;x.classList.toggle('active',active);x.hidden=!active});
+ $$('[data-step-tab]').forEach(x=>{const active=+x.dataset.stepTab===n;x.setAttribute('aria-selected',String(active));x.tabIndex=active?0:-1});
+ if(n===3)summary();
+ $('#bookingForm').scrollTop=0;
+}
+function renderCalendar(){
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const year=Number(today.slice(0,4));
+ const days=bookingCalendar(year,today);
+ $('#calendarMonth').textContent=`Dezembro ${year}`;
+ $('#calendarDays').innerHTML='<span aria-hidden="true"></span>'.repeat(days[0].weekday)+days.map(day=>`<button type="button" class="calendar-day" data-date="${day.date}" aria-label="${new Date(day.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}" aria-pressed="false" ${day.available?'':'disabled'}>${day.day}</button>`).join('');
+ $$('[data-date]').forEach(button=>button.onclick=()=>{
+   $('#dateInput').value=button.dataset.date;
+   $$('[data-date]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+   clearBookingError();slots();
+ });
+}
+function resetBooking(){render();$('#bookingForm').reset();$('#serviceSelect').value='';$('#dateInput').value='';$('#slots').innerHTML='<span class="muted">Toque em uma data para ver os horários.</span>';$('#timeInput').value='';renderCalendar();setStep(1)}
 async function api(body){
  const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const data=await res.json();
@@ -82,6 +109,7 @@ async function slots(){
  $('#slots').innerHTML='<span class="muted">Consultando agenda...</span>';
  try{
    const availability=await getBusy(date);
+   if($('#dateInput').value!==date||$('#serviceSelect').value!==service.id)return;
    if(availability.full){$('#slots').innerHTML='<span class="muted">Este dia já atingiu o limite de 4 atendimentos. Escolha outra data.</span>';return}
    const counts=availability.slotCounts||{"08:00":0,"13:00":0};
    const all=["08:00","13:00"];
@@ -89,7 +117,7 @@ async function slots(){
      const used=counts[t]||0;
      const full=used>=2;
      const left=Math.max(0,2-used);
-     return `<button type="button" class="slot ${full?'busy':''}" data-time="${t}" ${full?'disabled':''}><strong>${t}</strong><small>${full?'Lotado':left+' vaga'+(left===1?'':'s')}</small></button>`;
+     return `<button type="button" class="slot ${full?'busy':''}" data-time="${t}" aria-pressed="false" ${full?'disabled':''}><strong>${t}</strong><small>${full?'Lotado':left+' vaga'+(left===1?'':'s')}</small></button>`;
    }).join('');
    const availableCount=all.filter(t=>(counts[t]||0)<2).length;
    if(availableCount===0){
@@ -99,11 +127,13 @@ async function slots(){
    $('#slots').onclick=e=>{
      const b=e.target.closest('.slot');
      if(!b||b.classList.contains('busy')||!$('#slots').contains(b)) return;
-     $$('.slot').forEach(x=>x.classList.remove('selected'));
+     $$('.slot').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false')});
      b.classList.add('selected');
+     b.setAttribute('aria-pressed','true');clearBookingError();
      $('#timeInput').value=b.dataset.time;
    };
  }catch(err){
+   if($('#dateInput').value!==date||$('#serviceSelect').value!==service.id)return;
    console.error('Erro ao carregar horários:',err);
    $('#slots').innerHTML='<span class="muted">Erro ao carregar horários: '+(err?.message||'erro desconhecido')+'</span>';
  }
@@ -129,8 +159,8 @@ function summary(){
  `;
 }
 function valid(){
- if(step===1&&!$('#serviceSelect').value){alert('Selecione o serviço.');return false}
- if(step===2&&(!$('#dateInput').value||!$('#timeInput').value)){alert('Escolha a data e um horário disponível.');return false}
+ if(step===1&&!$('#serviceSelect').value)return bookingError('Escolha um serviço para continuar.');
+ if(step===2&&(!$('#dateInput').value||!$('#timeInput').value))return bookingError('Escolha o dia e toque em um horário disponível.');
  return true
 }
 async function loadAdmin(){
@@ -212,12 +242,29 @@ $$('[data-next]').forEach(b=>b.onclick=()=>{if(valid())setStep(Math.min(3,step+1
 $$('[data-back]').forEach(b=>b.onclick=()=>setStep(Math.max(1,step-1)));
 $('#dateInput').onchange=slots;
 $('#serviceSelect').onchange=()=>{if($('#dateInput').value)slots()};
-const now=new Date();
-const targetYear=now.getMonth()===11?now.getFullYear():now.getFullYear();
-$('#dateInput').min=`${targetYear}-12-01`;
-$('#dateInput').max=`${targetYear}-12-31`;
+$$('[data-step-tab]').forEach(button=>{
+ button.onclick=()=>{
+   if($('#bookingForm button[type=submit]').disabled)return;
+   const next=Number(button.dataset.stepTab);
+   if(next>1&&!$('#serviceSelect').value){setStep(1);bookingError('Escolha um serviço para continuar.');return}
+   if(next===3&&(!$('#dateInput').value||!$('#timeInput').value)){setStep(2);bookingError('Escolha o dia e toque em um horário disponível.');return}
+   setStep(next);
+ };
+ button.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   e.preventDefault();
+   const tabs=$$('[data-step-tab]'),index=tabs.indexOf(button);
+   const target=e.key==='Home'?0:e.key==='End'?2:(index+(e.key==='ArrowRight'?1:2))%3;
+   tabs[target].focus();
+ };
+});
 $('#bookingForm').onsubmit=async e=>{
  e.preventDefault();
+ if(step!==3){if(valid())setStep(step+1);return}
+ if(!$('#serviceSelect').value||!$('#dateInput').value||!$('#timeInput').value){setStep(2);bookingError('Escolha o serviço, o dia e o horário.');return}
+ const name=$('#nameInput').value.trim(),phone=$('#phoneInput').value.replace(/\D/g,'');
+ if(name.length<2){bookingError('Informe seu nome completo.');$('#nameInput').focus();return}
+ if(phone.length<10||phone.length>13){bookingError('Informe um WhatsApp com DDD.');$('#phoneInput').focus();return}
  const s=services.find(x=>x.id===$('#serviceSelect').value);
  const a={service:s.id,date:$('#dateInput').value,time:$('#timeInput').value,name:$('#nameInput').value.trim(),phone:$('#phoneInput').value.trim()};
  const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Confirmando...'}
@@ -238,7 +285,7 @@ $('#bookingForm').onsubmit=async e=>{
    showResult('ok','Agendamento confirmado',`${a.name}, seu ${s.name} na Barbearia Souza está agendado para ${fmtDate(a.date)} às ${a.time}. Valor total ${money(s.price)}, pago no atendimento.`);
    closeModal('#bookingModal');
    offerReceipt(res.receipt);
- }catch(err){alert(err.message);setStep(2);await slots()}
+ }catch(err){setStep(2);await slots();bookingError(err.message)}
  finally{if(submit&&!redirecting){submit.disabled=false;submit.textContent=paymentConfig.enabled?'Pagar sinal':'Confirmar'}}
 };
 function showResult(kind,title,text){
@@ -334,5 +381,15 @@ $('#clearAgenda').onclick=async()=>{
   }
 };
 $('#logout').onclick=()=>{adminPin='';$('#adminPanel').classList.add('hidden');$('#adminLogin').classList.remove('hidden');$('#loginForm').reset()};
-$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal('#'+m.id)}));
+document.addEventListener('keydown',e=>{
+ const modal=$$('.modal.show').at(-1);if(!modal)return;
+ if(e.key==='Escape'){closeModal('#'+modal.id);return}
+ if(e.key==='Tab'){
+   const controls=[...modal.querySelectorAll('button,input,[tabindex="0"]')].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);
+   const first=controls[0],last=controls.at(-1);
+   if(e.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){e.preventDefault();last?.focus()}
+   else if(!e.shiftKey&&(document.activeElement===last||!modal.contains(document.activeElement))){e.preventDefault();first?.focus()}
+ }
+});
 $('#year').textContent=new Date().getFullYear();render();renderLastBooking();loadPaymentConfig();handlePaymentReturn();

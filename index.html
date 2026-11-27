@@ -2,14 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>Barbearia Souza | Agendamento</title>
   <meta name="description" content="Agende seu horário na Barbearia Souza. Corte, barba e acabamento com horário marcado.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261127-2">
 </head>
 <body>
 <header class="topbar">
@@ -55,32 +55,50 @@
 
 <footer><span>© <span id="year"></span> Barbearia Souza</span><span>Agenda de Liedson</span></footer>
 
-<div class="modal" id="bookingModal" aria-hidden="true">
-  <div class="modal-card">
+<div class="modal" id="bookingModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bookingTitle">
+  <div class="modal-card booking-shell">
+    <div class="booking-header">
     <button class="modal-close" data-close-book aria-label="Fechar">×</button>
     <p class="kicker dark">NOVO AGENDAMENTO</p>
-    <h2>Reserve seu horário</h2>
-    <div class="progress"><span class="active" data-dot="1">1</span><i></i><span data-dot="2">2</span><i></i><span data-dot="3">3</span></div>
+    <h2 id="bookingTitle">Reserve seu horário</h2>
+    <div class="booking-tabs" role="tablist" aria-label="Etapas do agendamento">
+      <button type="button" role="tab" id="bookingTab1" aria-controls="bookingStep1" aria-selected="true" data-step-tab="1"><span>1</span> Serviço</button>
+      <button type="button" role="tab" id="bookingTab2" aria-controls="bookingStep2" aria-selected="false" tabindex="-1" data-step-tab="2"><span>2</span> Horário</button>
+      <button type="button" role="tab" id="bookingTab3" aria-controls="bookingStep3" aria-selected="false" tabindex="-1" data-step-tab="3"><span>3</span> Seus dados</button>
+    </div>
+    </div>
 
-    <form id="bookingForm">
-      <div class="form-step active" data-step="1">
-        <label>Serviço<select id="serviceSelect" required></select></label>
-        <div class="form-actions end"><button type="button" class="btn btn-black" data-next>Continuar</button></div>
+    <form id="bookingForm" novalidate>
+      <p class="booking-error hidden" id="bookingError" role="alert"></p>
+      <div class="form-step active" data-step="1" role="tabpanel" id="bookingStep1" aria-labelledby="bookingTab1" tabindex="-1">
+        <p class="step-intro">Qual serviço você quer agendar?</p>
+        <input id="serviceSelect" type="hidden">
+        <div class="service-options" id="serviceOptions" role="group" aria-label="Escolha o serviço"></div>
+        <div class="booking-help"><strong>Atendimento com Liedson</strong><span>Pagamento integral no atendimento.</span></div>
+        <div class="form-actions end"><button type="button" class="btn btn-black" data-next>Escolher horário</button></div>
       </div>
 
-      <div class="form-step" data-step="2">
-        <label>Data<input id="dateInput" type="date" required></label>
-        <div>
-          <span class="field-label">Horários disponíveis</span>
-          <div class="slots" id="slots"></div>
+      <div class="form-step" data-step="2" role="tabpanel" id="bookingStep2" aria-labelledby="bookingTab2" tabindex="-1" hidden>
+        <p class="step-intro">Escolha o dia e o horário.</p>
+        <input id="dateInput" type="hidden">
+        <section class="booking-calendar" aria-label="Calendário de agendamentos">
+          <div class="calendar-heading"><strong id="calendarMonth"></strong><span>Agenda de dezembro</span></div>
+          <div class="calendar-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+          <div id="calendarDays" class="calendar-days" role="group" aria-label="Escolha uma data"></div>
+          <p class="calendar-note">Terça a sábado, exceto 25/12. Dias indisponíveis aparecem desativados.</p>
+        </section>
+        <div class="time-options">
+          <span class="field-label" id="slotsLabel">Horários disponíveis</span>
+          <div class="slots" id="slots" aria-live="polite"><span class="muted">Toque em uma data para ver os horários.</span></div>
           <input id="timeInput" type="hidden" required>
         </div>
         <div class="form-actions"><button type="button" class="btn btn-light" data-back>Voltar</button><button type="button" class="btn btn-black" data-next>Continuar</button></div>
       </div>
 
-      <div class="form-step" data-step="3">
-        <label>Seu nome<input id="nameInput" type="text" placeholder="Nome completo" required></label>
-        <label>WhatsApp<input id="phoneInput" type="tel" placeholder="(00) 00000-0000" required></label>
+      <div class="form-step" data-step="3" role="tabpanel" id="bookingStep3" aria-labelledby="bookingTab3" tabindex="-1" hidden>
+        <p class="step-intro">Só faltam seus dados.</p>
+        <label>Seu nome<input id="nameInput" type="text" autocomplete="name" maxlength="100" placeholder="Nome completo" required></label>
+        <label>WhatsApp<input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" placeholder="(00) 00000-0000" required></label>
         <div class="summary" id="summary"></div>
         <div class="form-actions"><button type="button" class="btn btn-light" data-back>Voltar</button><button type="submit" class="btn btn-black">Confirmar</button></div>
       </div>
@@ -138,6 +156,7 @@
 
 <script src="vendor/jspdf.umd.min.js?v=4.2.1"></script>
 <script src="receipt.js?v=20261127-1"></script>
-<script src="app.js?v=20261127-1"></script>
+<script src="calendar.js?v=20261127-2"></script>
+<script src="app.js?v=20261127-2"></script>
 </body>
 </html>

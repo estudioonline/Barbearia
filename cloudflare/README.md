@@ -15,7 +15,13 @@ O botão de download permite repetir o download na confirmação e no último
 agendamento salvo neste navegador. O documento comprova a reserva, não pagamento.
 A biblioteca jsPDF 4.2.1 está incluída em `vendor/` com sua licença MIT.
 
-Validação: `node --test tests/booking.test.mjs tests/receipt.test.cjs`.
+Validação: `node --test tests/booking.test.mjs tests/receipt.test.cjs tests/calendar.test.cjs`.
+
+O agendamento usa abas próprias de serviço, horário e dados. Serviço e calendário
+são botões do site, sem select ou seletor de data nativo do navegador. Em celular,
+o formulário ocupa a tela, com cabeçalho fixo e ações acessíveis durante a rolagem.
+O calendário mantém a temporada de dezembro, terça a sábado, exceto 25/12, e não
+oferece datas passadas. A navegação por teclado fica dentro da janela aberta.
 
 O site roda no Cloudflare Pages (`barbearia-7pe.pages.dev`), com as APIs em `functions/` e o banco D1 `barbearia-db`.
 
