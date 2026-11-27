@@ -191,7 +191,7 @@ export async function onRequestPost(context) {
         name, phone,
         withPayment ? "aguardando_pagamento" : "agendado",
         service.price,
-        deposit,
+        withPayment ? deposit : 0,
         withPayment ? "pending" : "none",
         withPayment ? holdUntil.toISOString() : null,
         date, startMinute, SLOT_CAPACITY,
@@ -210,7 +210,12 @@ export async function onRequestPost(context) {
     const id = insert.meta.last_row_id;
 
     if (!withPayment) {
-      return json({ ok: true, id, status: "agendado" }, 201);
+      return json({ ok: true, id, status: "agendado", receipt: {
+        id, status: "agendado", name, phone, service: service.name,
+        barber: "Liedson", date, time, duration: service.duration,
+        total: service.price, deposit: 0, balance: service.price,
+        issuedAt: new Date().toISOString()
+      } }, 201);
     }
 
     try {

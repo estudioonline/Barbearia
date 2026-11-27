@@ -34,14 +34,15 @@ const fmtDate=v=>new Date(v+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'sh
 const toMinutes=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fromMinutes=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const LAST_BOOKING_KEY='barbearia_liedson_last_booking';
-const saveLastBooking=data=>localStorage.setItem(LAST_BOOKING_KEY,JSON.stringify(data));
+const saveLastBooking=data=>{try{localStorage.setItem(LAST_BOOKING_KEY,JSON.stringify(data))}catch(err){console.warn('Não foi possível guardar o comprovante neste navegador:',err)}};
 const getLastBooking=()=>{try{return JSON.parse(localStorage.getItem(LAST_BOOKING_KEY)||'null')}catch{return null}};
 function renderLastBooking(){
  const box=$('#bookingPreview'); if(!box) return;
  const booking=getLastBooking();
  if(!booking){box.innerHTML='<strong>Agendamento</strong><p>Nenhum agendamento confirmado ainda.</p>';return}
  const note=booking.pending?'<br><small>Aguardando pagamento do sinal</small>':'';
- box.innerHTML=`<strong>Agendamento</strong><p><b>${esc(booking.name)}</b><br>${esc(booking.service)}<br>${fmtDate(booking.date)} às ${esc(booking.time)}${note}</p>`;
+ box.innerHTML=`<strong>Agendamento</strong><p><b>${esc(booking.name)}</b><br>${esc(booking.service)}<br>${fmtDate(booking.date)} às ${esc(booking.time)}${note}</p>${booking.status==='agendado'&&booking.id?'<button type="button" class="btn btn-white" id="lastReceipt">Baixar comprovante em PDF</button>':''}`;
+ if($('#lastReceipt')) $('#lastReceipt').onclick=()=>{try{downloadBookingReceipt(booking)}catch(err){alert('Não foi possível baixar o PDF. Tente novamente.')}};
 }
 let adminPin='';
 
@@ -122,8 +123,7 @@ function summary(){
    ${fmtDate($('#dateInput').value)} às ${$('#timeInput').value}
    <div class="payment-breakdown">
      <span><b>Valor total</b><b>${money(s?.price||0)}</b></span>
-     <span><b>Sinal (${split.percent}%)</b><b>${money(split.deposit)}</b></span>
-     <span><b>Restante no atendimento</b><b>${money(split.balance)}</b></span>
+     ${paymentConfig.enabled?`<span><b>Sinal (${split.percent}%)</b><b>${money(split.deposit)}</b></span><span><b>Restante no atendimento</b><b>${money(split.balance)}</b></span>`:''}
    </div>
    ${paymentNote}
  `;
@@ -232,19 +232,40 @@ $('#bookingForm').onsubmit=async e=>{
      window.location.href=res.checkoutUrl;
      return;
    }
-   saveLastBooking({name:a.name,service:s.name,date:a.date,time:a.time,total:s.price,deposit:split.deposit,balance:split.balance});
+   if(res.status!=='agendado'||!res.receipt) throw new Error('Não foi possível confirmar o agendamento.');
+   saveLastBooking(res.receipt);
    renderLastBooking();
    showResult('ok','Agendamento confirmado',`${a.name}, seu ${s.name} na Barbearia Souza está agendado para ${fmtDate(a.date)} às ${a.time}. Valor total ${money(s.price)}, pago no atendimento.`);
    closeModal('#bookingModal');
+   offerReceipt(res.receipt);
  }catch(err){alert(err.message);setStep(2);await slots()}
  finally{if(submit&&!redirecting){submit.disabled=false;submit.textContent=paymentConfig.enabled?'Pagar sinal':'Confirmar'}}
 };
 function showResult(kind,title,text){
+ $('#downloadReceipt').classList.add('hidden');
+ $('#downloadReceipt').onclick=null;
+ $('#receiptNotice').classList.add('hidden');
  $('#successIcon').textContent=kind==='ok'?'✓':kind==='wait'?'…':'!';
  $('#successIcon').classList.toggle('warn',kind!=='ok');
  $('#successTitle').textContent=title;
  $('#successText').textContent=text;
  openModal('#successModal');
+}
+function offerReceipt(booking){
+ const button=$('#downloadReceipt'),notice=$('#receiptNotice');
+ button.classList.remove('hidden');
+ notice.classList.remove('hidden');
+ const download=()=>{
+   try{
+     downloadBookingReceipt(booking);
+     notice.textContent='Comprovante gerado. Se o download não iniciar, use o botão abaixo.';
+   }catch(err){
+     console.error('Erro ao gerar comprovante:',err);
+     notice.textContent='Seu agendamento está confirmado. Não foi possível baixar o PDF; tente novamente pelo botão abaixo.';
+   }
+ };
+ button.onclick=download;
+ download();
 }
 // Volta do Mercado Pago: ?pagamento=sucesso|pendente|falha&agendamento=ID&payment_id=...
 async function handlePaymentReturn(){

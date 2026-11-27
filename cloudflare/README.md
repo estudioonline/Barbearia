@@ -1,5 +1,22 @@
 # Barbearia no Cloudflare
 
+## Pagamento pausado e comprovante (27/11/2026)
+
+O sinal está temporariamente desativado no servidor por `PAYMENTS_PAUSED=true`
+em `lib/booking.js`, mesmo que `PAYMENT_ENABLED=true` permaneça no Cloudflare.
+Novos agendamentos são confirmados imediatamente, com entrada zero e pagamento
+integral no atendimento. Os pagamentos anteriores e seus webhooks são preservados.
+Para retomar o sinal, alterar a constante para `false` e publicar novamente;
+as variáveis de pagamento abaixo continuam necessárias.
+
+Após confirmação, o navegador gera e baixa um comprovante PDF com número da
+reserva, cliente, WhatsApp, serviço, profissional, data, horário, duração e valor.
+O botão de download permite repetir o download na confirmação e no último
+agendamento salvo neste navegador. O documento comprova a reserva, não pagamento.
+A biblioteca jsPDF 4.2.1 está incluída em `vendor/` com sua licença MIT.
+
+Validação: `node --test tests/booking.test.mjs tests/receipt.test.cjs`.
+
 O site roda no Cloudflare Pages (`barbearia-7pe.pages.dev`), com as APIs em `functions/` e o banco D1 `barbearia-db`.
 
 ## Recursos
