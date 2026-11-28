@@ -45,6 +45,7 @@ function renderLastBooking(){
  if($('#lastReceipt')) $('#lastReceipt').onclick=()=>{try{downloadBookingReceipt(booking)}catch(err){alert('Não foi possível baixar o PDF. Tente novamente.')}};
 }
 let adminPin='';
+let adminAppointments=[];
 
 function render(){
  $('#serviceOptions').innerHTML=services.map(s=>`<button type="button" class="service-option" data-service="${s.id}" aria-pressed="false"><span class="service-option-name">${s.name}<small>${s.duration/60} horas de atendimento</small></span><span class="service-option-price">${money(s.price)}<span class="selection-mark" aria-hidden="true">✓</span></span></button>`).join('');
@@ -168,6 +169,7 @@ async function loadAdmin(){
  try{
    const data=await api({action:'admin-list',pin:adminPin});
    const items=data.appointments||[];
+   adminAppointments=items;
    const statusOrder={agendado:0,aguardando_pagamento:1,concluido:2,cancelado:3};
    const ordered=[...items].sort((a,b)=>{
      const sa=statusOrder[a.status]??9, sb=statusOrder[b.status]??9;
@@ -178,7 +180,7 @@ async function loadAdmin(){
    const scheduled=ordered.filter(a=>a.status==='agendado');
    const completed=ordered.filter(a=>a.status==='concluido');
    const cancelled=ordered.filter(a=>a.status==='cancelado');
-   const valueOf=a=>services.find(x=>x.id===a.service_id)?.price||0;
+   const valueOf=a=>Number(a.price??services.find(x=>x.id===a.service_id)?.price??0);
    const scheduledTotal=scheduled.reduce((sum,a)=>sum+valueOf(a),0);
    const completedTotal=completed.reduce((sum,a)=>sum+valueOf(a),0);
    const cancelledTotal=cancelled.reduce((sum,a)=>sum+valueOf(a),0);
@@ -209,9 +211,15 @@ async function loadAdmin(){
          <small>${esc(s?.name||a.service_id)} • ${a.duration_minutes} min<br>WhatsApp: ${esc(a.phone)}</small>
          <div class="payment-breakdown" style="margin-top:12px;font-size:14px"><span><b>Valor total</b><b>${money(price)}</b></span>${showDeposit?`<span><b>Entrada (50%)</b><b>${money(deposit)}</b></span><span><b>Restante</b><b>${money(balance)}</b></span>`:''}<span><b>Status da entrada</b><b style="color:${paymentColor}">${paymentLabel}</b></span></div>
        </div>
-       ${done||cancelled?'':`<div class="admin-actions"><button class="complete-btn" data-complete="${a.id}">Concluir</button><button class="cancel-btn" data-cancel="${a.id}" data-phone="${esc(a.phone)}" data-name="${esc(a.customer_name)}" data-date="${esc(a.appointment_date)}" data-time="${time}" data-service="${esc(s?.name||a.service_id)}">Cancelar</button></div>`}
+       <div class="admin-actions">
+         <button type="button" class="edit-btn" data-edit="${a.id}">Editar</button>
+         <button type="button" class="delete-btn" data-delete="${a.id}">Apagar</button>
+         ${done||cancelled?'':`<button class="complete-btn" data-complete="${a.id}">Concluir</button><button class="cancel-btn" data-cancel="${a.id}" data-phone="${esc(a.phone)}" data-name="${esc(a.customer_name)}" data-date="${esc(a.appointment_date)}" data-time="${time}" data-service="${esc(s?.name||a.service_id)}">Cancelar</button>`}
+       </div>
      </div>`;
    }).join(''):'<div class="empty">Nenhum agendamento encontrado.</div>';
+   $$('[data-edit]').forEach(btn=>btn.onclick=()=>openAppointmentAction(adminAppointments.find(a=>String(a.id)===btn.dataset.edit),'edit'));
+   $$('[data-delete]').forEach(btn=>btn.onclick=()=>openAppointmentAction(adminAppointments.find(a=>String(a.id)===btn.dataset.delete),'delete'));
    $$('[data-complete]').forEach(btn=>btn.onclick=async()=>{
      if(!confirm('Marcar este atendimento como concluído?')) return;
      btn.disabled=true;btn.textContent='Salvando...';

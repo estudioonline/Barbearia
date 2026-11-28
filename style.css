@@ -199,3 +199,40 @@ button:focus-visible,input:focus-visible{outline:3px solid #888;outline-offset:3
  .service-option-price{font-size:16px;gap:9px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+.appointment{grid-template-columns:minmax(0,1fr)}
+.appointment .admin-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;border-top:1px solid #e0e0e0;padding-top:12px}
+.appointment .admin-actions button{min-height:44px;border-radius:7px;font-size:13px;font-weight:600;padding:10px 6px}
+.appointment.completed,.appointment.cancelled-row{opacity:1;background:#f5f5f5}
+.delete-btn{color:#9b1c1c!important;border-color:#dfb9b9!important}
+.edit-btn{background:#eee!important;border-color:#ccc!important}
+.appointment-editor{border-radius:14px;width:min(540px,100%)}
+.appointment-editor h2{font-size:30px;padding-right:15px}
+.appointment-editor .modal-close{height:44px;width:44px}
+.appointment-editor .kicker{margin-bottom:12px}
+.appointment-editor label,.appointment-editor .field-label{font-size:14px;margin-bottom:16px}
+.appointment-editor input{font-size:16px;min-height:50px;border-radius:8px}
+.editor-intro,.editor-hint,.delete-warning{font-size:14px;line-height:1.6}
+.editor-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 22px}
+.editor-choices button{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid #ccc;border-radius:8px;min-height:52px;padding:12px;background:#fff;color:#111;font-size:15px}
+.editor-choices button span{font-size:13px}
+.editor-choices button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.editor-choices button:disabled{opacity:.35;cursor:default}
+.editor-date-picker{border:1px solid #ddd;border-radius:8px;margin:0 0 22px}
+.editor-date-picker summary{list-style:none;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:8px;position:relative;font-size:14px}
+.editor-date-picker summary::-webkit-details-marker{display:none}
+.editor-date-picker summary strong{font-size:18px}
+.editor-change{position:absolute;right:14px;bottom:14px;font-size:12px;text-decoration:underline}
+.editor-date-picker .booking-calendar{border:0;border-top:1px solid #ddd;border-radius:0}
+.editor-date-picker .calendar-day{aspect-ratio:auto;min-height:40px}
+.appointment-editor .form-actions{position:sticky;bottom:-34px;background:#fff;padding:16px 0 0;border-top:1px solid #eee}
+.appointment-editor .form-actions .btn{min-height:48px;font-size:14px}
+.appointment-editor .form-actions .btn:last-child{flex:1}
+#appointmentDeleteSummary{margin-top:24px;font-size:15px;border-radius:8px}
+.delete-warning{color:#8b241c;background:#fff0ee;border:1px solid #edceca;border-radius:8px;padding:14px}
+#adminNotice{font-size:14px}
+@media(max-width:600px){
+ .appointment .admin-actions{grid-template-columns:1fr 1fr}
+ .appointment-editor{border-radius:18px 18px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+ .appointment-editor .form-actions{bottom:calc(-1 * max(20px,env(safe-area-inset-bottom)));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}

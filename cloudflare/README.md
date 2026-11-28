@@ -64,6 +64,9 @@ Com `PAYMENT_ENABLED=false` o agendamento é confirmado na hora, sem cobrança.
 - `GET /api?date=AAAA-MM-DD`: disponibilidade.
 - `POST /api`: cria agendamento (e a cobrança, se o pagamento estiver ligado).
 - `POST /api` com `action=admin-list | complete | cancel | clear-all` e `pin`: área do barbeiro.
+- `POST /api` com `action=admin-edit`, `pin`, `id`, `name`, `phone`, `service`, `date`, `time`: edita uma reserva mantendo seu status e conferindo a capacidade sem contar a própria reserva.
+- `POST /api` com `action=admin-delete`, `pin` e `id`: apaga somente a reserva escolhida. A interface exige confirmação individual e atualiza a lista e os totais.
+- Edição e exclusão estão disponíveis também para concluídos e cancelados. Agendamentos com histórico de pagamento mantêm o serviço e os valores desse histórico.
 - `GET /payment`: configuração pública do pagamento.
 - `POST /payment` com `action=confirm`: confere o pagamento na volta do checkout.
 - `POST /payment-webhook`: notificações do Mercado Pago.

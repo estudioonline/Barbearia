@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261127-2">
+  <link rel="stylesheet" href="style.css?v=20261127-4">
 </head>
 <body>
 <header class="topbar">
@@ -150,6 +150,40 @@
         </div>
       </div>
       <div id="appointmentList" class="appointments"></div>
+      <p id="adminNotice" class="muted" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="appointmentActionModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="appointmentActionTitle">
+  <div class="modal-card appointment-editor">
+    <button type="button" class="modal-close" id="closeAppointmentAction" aria-label="Fechar edição">×</button>
+    <p class="kicker dark" id="appointmentActionReference"></p>
+    <h2 id="appointmentActionTitle">Editar agendamento</h2>
+    <p class="booking-error hidden" id="appointmentActionError" role="alert"></p>
+    <form id="appointmentEditForm" novalidate>
+      <p class="muted editor-intro">Atualize os dados desta reserva.</p>
+      <label>Nome do cliente<input id="editName" type="text" maxlength="100" autocomplete="name" required></label>
+      <label>WhatsApp<input id="editPhone" type="tel" inputmode="tel" maxlength="22" autocomplete="tel" required></label>
+      <span class="field-label">Serviço</span>
+      <div id="editServiceOptions" class="editor-choices" role="group" aria-label="Serviço do agendamento"></div>
+      <p class="muted hidden" id="editPaymentHint">O serviço foi mantido para preservar o histórico de pagamento.</p>
+      <details class="editor-date-picker" id="editDatePicker">
+        <summary><span>Data do atendimento</span><strong id="editDateLabel"></strong><span class="editor-change">Alterar data</span></summary>
+        <div class="booking-calendar"><div class="calendar-heading"><strong id="editCalendarMonth"></strong></div>
+          <div class="calendar-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+          <div id="editCalendarDays" class="calendar-days" role="group" aria-label="Nova data do agendamento"></div>
+        </div>
+      </details>
+      <span class="field-label">Horário</span>
+      <div class="editor-choices" id="editTimeOptions" role="group" aria-label="Horário do agendamento"></div>
+      <p class="muted editor-hint">O status atual será mantido. A disponibilidade é conferida ao salvar.</p>
+      <div class="form-actions"><button type="button" class="btn btn-light" data-dismiss-action>Voltar</button><button type="submit" class="btn btn-black" id="saveAppointment">Salvar alterações</button></div>
+    </form>
+    <div id="appointmentDeletePanel" class="hidden">
+      <div id="appointmentDeleteSummary" class="summary"></div>
+      <p class="delete-warning">Este registro será removido da agenda e dos totais. Esta ação não pode ser desfeita.</p>
+      <div class="form-actions"><button type="button" class="btn btn-light" data-dismiss-action>Voltar</button><button type="button" class="btn btn-danger" id="confirmDeleteAppointment">Apagar agendamento</button></div>
     </div>
   </div>
 </div>
@@ -157,6 +191,7 @@
 <script src="vendor/jspdf.umd.min.js?v=4.2.1"></script>
 <script src="receipt.js?v=20261127-3"></script>
 <script src="calendar.js?v=20261127-2"></script>
-<script src="app.js?v=20261127-2"></script>
+<script src="admin-edit.js?v=20261127-4"></script>
+<script src="app.js?v=20261127-4"></script>
 </body>
 </html>

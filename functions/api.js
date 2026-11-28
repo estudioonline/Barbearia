@@ -139,11 +139,69 @@ export async function onRequestPost(context) {
       return json({ ok: true });
     }
 
+    if (body?.action === "admin-edit" || body?.action === "admin-delete") {
+      assertAdmin(body, env);
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id <= 0) return json({ error: "Agendamento inválido." }, 400);
+
+      if (body.action === "admin-delete") {
+        const result = await env.DB.prepare("DELETE FROM appointments WHERE id = ?").bind(id).run();
+        if (!result.meta?.changes) return json({ error: "Agendamento não encontrado." }, 404);
+        return json({ ok: true });
+      }
+
+      const current = await env.DB.prepare("SELECT * FROM appointments WHERE id = ?").bind(id).first();
+      if (!current) return json({ error: "Agendamento não encontrado." }, 404);
+      const serviceId = String(body.service || "");
+      const service = SERVICES[serviceId];
+      const name = String(body.name || "").trim();
+      const phone = normalizePhone(body.phone);
+      const date = String(body.date || "");
+      const time = String(body.time || "");
+      const parsed = new Date(date + "T12:00:00Z");
+      if (!service) return json({ error: "Serviço inválido." }, 400);
+      if (name.length < 2 || name.length > 100) return json({ error: "Informe o nome do cliente." }, 400);
+      if (phone.length < 10 || phone.length > 13) return json({ error: "Informe um WhatsApp válido com DDD." }, 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== date) {
+        return json({ error: "Data inválida." }, 400);
+      }
+      if (date !== current.appointment_date && (parsed.getUTCMonth() !== 11 || [0,1].includes(parsed.getUTCDay()) || parsed.getUTCDate() === 25)) {
+        return json({ error: "Escolha uma data de dezembro, de terça a sábado, exceto 25/12." }, 400);
+      }
+      if (!(time in ALLOWED_TIMES)) return json({ error: "Horário inválido." }, 400);
+      const changedService = serviceId !== current.service_id;
+      if (changedService && current.deposit_status !== "none") {
+        return json({ error: "Este agendamento tem histórico de pagamento. Mantenha o serviço para preservar os valores registrados." }, 409);
+      }
+      await expireHolds(env.DB);
+      // Capacidade e alteração na mesma instrução, sem contar a própria reserva.
+      const result = await env.DB.prepare(`
+        UPDATE appointments SET customer_name = ?, phone = ?, service_id = ?,
+          appointment_date = ?, start_minute = ?, duration_minutes = ?, price = ?,
+          deposit_amount = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND status = ? AND (
+          status NOT IN ${ACTIVE_STATUSES} OR (
+            (SELECT COUNT(*) FROM appointments WHERE id != ? AND appointment_date = ?
+              AND start_minute = ? AND status IN ${ACTIVE_STATUSES}) < ?
+            AND (SELECT COUNT(*) FROM appointments WHERE id != ? AND appointment_date = ?
+              AND status IN ${ACTIVE_STATUSES}) < ?
+          )
+        )
+      `).bind(name, phone, serviceId, date, ALLOWED_TIMES[time], service.duration,
+        changedService ? service.price : (current.price ?? service.price),
+        changedService ? 0 : current.deposit_amount, id, current.status,
+        id, date, ALLOWED_TIMES[time], SLOT_CAPACITY, id, date, DAY_CAPACITY).run();
+      if (!result.meta?.changes) return json({ error: "O horário está lotado ou o agendamento mudou. Atualize a agenda e tente novamente." }, 409);
+      return json({ ok: true });
+    }
+
     if (body?.action === "clear-all") {
       assertAdmin(body, env);
       await env.DB.prepare("DELETE FROM appointments").run();
       return json({ ok: true });
     }
+
+    if (body?.action) return json({ error: "Ação inválida." }, 400);
 
     // ---- Novo agendamento ----
     const serviceId = String(body?.service || "");
