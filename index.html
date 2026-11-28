@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261127-4">
+  <link rel="stylesheet" href="style.css?v=20261127-5">
 </head>
 <body>
 <header class="topbar">
@@ -117,7 +117,7 @@
   </div>
 </div>
 
-<div class="modal" id="adminModal" aria-hidden="true">
+<div class="modal" id="adminModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Área do barbeiro">
   <div class="modal-card admin-card">
     <button class="modal-close" data-close-admin aria-label="Fechar">×</button>
     <div id="adminLogin">
@@ -131,26 +131,30 @@
       <small class="hint">Acesso restrito ao responsável pela barbearia.</small>
     </div>
     <div id="adminPanel" class="hidden">
-      <div class="admin-head"><div><p class="kicker dark">AGENDA DO LIEDSON</p><h2>Horários marcados</h2></div><div class="admin-head-actions"><button class="btn btn-danger" id="clearAgenda">Limpar agenda</button><button class="btn btn-light" id="logout">Sair</button></div></div>
+      <div class="admin-head"><div><p class="kicker dark">ÁREA DO LIEDSON</p><h2>Minha agenda</h2></div><button class="btn btn-light" id="logout">Sair</button></div>
       <div class="admin-summary">
         <div class="summary-card summary-pending">
-          <span>Agendados (<b id="scheduledCount">0</b>)</span>
+          <span>Agendados <b id="scheduledCount">0</b></span>
           <strong id="scheduledTotal">R$ 0,00</strong>
           
         </div>
         <div class="summary-card summary-done">
-          <span>Concluídos (<b id="completedCount">0</b>)</span>
+          <span>Concluídos <b id="completedCount">0</b></span>
           <strong id="completedTotal">R$ 0,00</strong>
           
         </div>
         <div class="summary-card summary-cancelled">
-          <span>Cancelados (<b id="cancelledCount">0</b>)</span>
+          <span>Cancelados <b id="cancelledCount">0</b></span>
           <strong id="cancelledTotal">R$ 0,00</strong>
           
         </div>
       </div>
-      <div id="appointmentList" class="appointments"></div>
-      <p id="adminNotice" class="muted" role="status"></p>
+      <div class="admin-body">
+        <div class="admin-list-heading"><h3>Atendimentos</h3><span>Por status e data</span></div>
+        <div id="appointmentList" class="appointments"></div>
+        <p id="adminNotice" class="muted" role="status"></p>
+        <details class="admin-tools"><summary>Gerenciar agenda</summary><p>Apaga todos os agendamentos. Para remover apenas um, use Apagar no atendimento.</p><button class="btn btn-danger" id="clearAgenda">Limpar agenda</button></details>
+      </div>
     </div>
   </div>
 </div>
@@ -192,6 +196,6 @@
 <script src="receipt.js?v=20261127-3"></script>
 <script src="calendar.js?v=20261127-2"></script>
 <script src="admin-edit.js?v=20261127-4"></script>
-<script src="app.js?v=20261127-4"></script>
+<script src="app.js?v=20261127-5"></script>
 </body>
 </html>

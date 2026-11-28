@@ -205,18 +205,21 @@ async function loadAdmin(){
      const paymentLabel={paid:'Entrada paga',pending:'Aguardando pagamento',refunded:'Entrada estornada',expired:'Pagamento expirou',none:'Paga no atendimento'}[ds]||'Entrada pendente';
      const paymentColor={paid:'#166534',pending:'#92400e',refunded:'#991b1b',expired:'#991b1b'}[ds]||'#525252';
      const showDeposit=ds!=='none';
-     return `<div class="appointment ${done?'completed':cancelled?'cancelled-row':''}">
-       <div>
-         <div class="appt-top"><strong>${fmtDate(a.appointment_date)} • ${time} — ${esc(a.customer_name)}</strong><span class="status ${statusClass}">${statusText}</span></div>
-         <small>${esc(s?.name||a.service_id)} • ${a.duration_minutes} min<br>WhatsApp: ${esc(a.phone)}</small>
-         <div class="payment-breakdown" style="margin-top:12px;font-size:14px"><span><b>Valor total</b><b>${money(price)}</b></span>${showDeposit?`<span><b>Entrada (50%)</b><b>${money(deposit)}</b></span><span><b>Restante</b><b>${money(balance)}</b></span>`:''}<span><b>Status da entrada</b><b style="color:${paymentColor}">${paymentLabel}</b></span></div>
-       </div>
+     const phone=String(a.phone||'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3');
+     const dateLabel=new Date(a.appointment_date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replaceAll('.','');
+     return `<article class="appointment ${done?'completed':cancelled?'cancelled-row':''}" aria-label="Atendimento de ${esc(a.customer_name)}">
+       <div class="appt-top"><span class="appt-date">${esc(dateLabel)}</span><span class="status ${statusClass}">${statusText}</span></div>
+       <div class="appt-identity"><div class="appt-time">${time}<span>horário</span></div><div class="appt-customer"><h4>${esc(a.customer_name)}</h4><p>${esc(s?.name||a.service_id)} <span>· ${a.duration_minutes/60}h de atendimento</span></p></div></div>
+       <div class="appt-contact"><span>WhatsApp</span><strong>${esc(phone)}</strong></div>
+       <div class="appt-price"><div><span>Valor do serviço</span><small style="color:${paymentColor}">${showDeposit?paymentLabel:'Pagamento no atendimento'}</small></div><strong>${money(price)}</strong></div>
+       ${showDeposit?`<div class="payment-breakdown appt-deposit"><span><b>Entrada</b><b>${money(deposit)}</b></span><span><b>Restante</b><b>${money(balance)}</b></span></div>`:''}
        <div class="admin-actions">
+         ${done||cancelled?'':`<button class="complete-btn" data-complete="${a.id}">Concluir atendimento</button>`}
          <button type="button" class="edit-btn" data-edit="${a.id}">Editar</button>
+         ${done||cancelled?'':`<button class="cancel-btn" data-cancel="${a.id}" data-phone="${esc(a.phone)}" data-name="${esc(a.customer_name)}" data-date="${esc(a.appointment_date)}" data-time="${time}" data-service="${esc(s?.name||a.service_id)}">Cancelar</button>`}
          <button type="button" class="delete-btn" data-delete="${a.id}">Apagar</button>
-         ${done||cancelled?'':`<button class="complete-btn" data-complete="${a.id}">Concluir</button><button class="cancel-btn" data-cancel="${a.id}" data-phone="${esc(a.phone)}" data-name="${esc(a.customer_name)}" data-date="${esc(a.appointment_date)}" data-time="${time}" data-service="${esc(s?.name||a.service_id)}">Cancelar</button>`}
        </div>
-     </div>`;
+     </article>`;
    }).join(''):'<div class="empty">Nenhum agendamento encontrado.</div>';
    $$('[data-edit]').forEach(btn=>btn.onclick=()=>openAppointmentAction(adminAppointments.find(a=>String(a.id)===btn.dataset.edit),'edit'));
    $$('[data-delete]').forEach(btn=>btn.onclick=()=>openAppointmentAction(adminAppointments.find(a=>String(a.id)===btn.dataset.delete),'delete'));
@@ -224,7 +227,7 @@ async function loadAdmin(){
      if(!confirm('Marcar este atendimento como concluído?')) return;
      btn.disabled=true;btn.textContent='Salvando...';
      try{await api({action:'complete',pin:adminPin,id:btn.dataset.complete});await loadAdmin()}
-     catch(err){alert(err.message);btn.disabled=false;btn.textContent='Concluir'}
+     catch(err){alert(err.message);btn.disabled=false;btn.textContent='Concluir atendimento'}
    });
    $$('[data-cancel]').forEach(btn=>btn.onclick=async()=>{
      if(!confirm('Cancelar este agendamento? O horário ficará disponível novamente.')) return;
