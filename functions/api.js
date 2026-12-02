@@ -12,20 +12,10 @@ import {
   expireHolds
 } from "../lib/booking.js";
 import { createDepositPreference } from "../lib/mercadopago.js";
+// O PIN vem só do secret ADMIN_PIN no Cloudflare. Sem ele, a área do barbeiro fica fechada.
+import { assertAdmin, AdminLockedError } from "../lib/admin-guard.js";
 
 const normalizePhone = (value) => String(value || "").replace(/\D/g, "");
-
-// O PIN vem só do secret ADMIN_PIN no Cloudflare. Sem ele, a área do barbeiro fica fechada.
-function assertAdmin(body, env) {
-  const configuredPin = String(env.ADMIN_PIN || "").trim();
-  if (!configuredPin) throw new Error("ADMIN_NOT_CONFIGURED");
-
-  const pin = String(body?.pin || "").trim();
-  if (pin.length !== configuredPin.length) throw new Error("INVALID_PIN");
-  let diff = 0;
-  for (let i = 0; i < pin.length; i++) diff |= pin.charCodeAt(i) ^ configuredPin.charCodeAt(i);
-  if (diff !== 0) throw new Error("INVALID_PIN");
-}
 
 async function availability(db, date) {
   const rows = await db
@@ -90,7 +80,7 @@ export async function onRequestPost(context) {
 
   try {
     if (body?.action === "admin-list") {
-      assertAdmin(body, env);
+      await assertAdmin({ db: env.DB, env, request, pin: body.pin });
       await expireHolds(env.DB);
 
       const result = await env.DB
@@ -120,7 +110,7 @@ export async function onRequestPost(context) {
     }
 
     if (body?.action === "complete" || body?.action === "cancel") {
-      assertAdmin(body, env);
+      await assertAdmin({ db: env.DB, env, request, pin: body.pin });
       const id = Number(body.id);
       if (!Number.isInteger(id) || id <= 0) {
         return json({ error: "Agendamento inválido." }, 400);
@@ -140,7 +130,7 @@ export async function onRequestPost(context) {
     }
 
     if (body?.action === "admin-edit" || body?.action === "admin-delete") {
-      assertAdmin(body, env);
+      await assertAdmin({ db: env.DB, env, request, pin: body.pin });
       const id = Number(body.id);
       if (!Number.isInteger(id) || id <= 0) return json({ error: "Agendamento inválido." }, 400);
 
@@ -196,7 +186,7 @@ export async function onRequestPost(context) {
     }
 
     if (body?.action === "clear-all") {
-      assertAdmin(body, env);
+      await assertAdmin({ db: env.DB, env, request, pin: body.pin });
       await env.DB.prepare("DELETE FROM appointments").run();
       return json({ ok: true });
     }
@@ -312,6 +302,13 @@ export async function onRequestPost(context) {
       return json({ error: "Não foi possível iniciar o pagamento. Tente novamente em instantes." }, 502);
     }
   } catch (error) {
+    if (error instanceof AdminLockedError) {
+      const minutes = Math.max(1, Math.ceil(error.retryAfterMs / 60000));
+      return new Response(
+        JSON.stringify({ error: `Muitas tentativas de PIN. Tente de novo em ${minutes} min.` }),
+        { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": String(Math.ceil(error.retryAfterMs / 1000)) } }
+      );
+    }
     if (error?.message === "INVALID_PIN") {
       return json({ error: "PIN incorreto." }, 401);
     }

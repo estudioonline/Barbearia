@@ -33,7 +33,7 @@ O site roda no Cloudflare Pages (`barbearia-7pe.pages.dev`), com as APIs em `fun
 
 | Nome | Tipo | Valor |
 |---|---|---|
-| `ADMIN_PIN` | Secret | PIN da área do barbeiro (obrigatório; sem ele a área fica fechada) |
+| `ADMIN_PIN` | Secret | PIN da área do barbeiro (obrigatório; sem ele a área fica fechada). Use **8 dígitos ou mais** |
 | `MP_ACCESS_TOKEN` | Secret | Access Token do Mercado Pago (o longo, não a Public Key) |
 | `MP_WEBHOOK_SECRET` | Secret | Assinatura secreta do webhook do Mercado Pago |
 | `PAYMENT_PROVIDER` | Text | `mercadopago` |
@@ -67,6 +67,9 @@ Com `PAYMENT_ENABLED=false` o agendamento é confirmado na hora, sem cobrança.
 - `POST /api` com `action=admin-edit`, `pin`, `id`, `name`, `phone`, `service`, `date`, `time`: edita uma reserva mantendo seu status e conferindo a capacidade sem contar a própria reserva.
 - `POST /api` com `action=admin-delete`, `pin` e `id`: apaga somente a reserva escolhida. A interface exige confirmação individual e atualiza a lista e os totais.
 - Edição e exclusão estão disponíveis também para concluídos e cancelados. Agendamentos com histórico de pagamento mantêm o serviço e os valores desse histórico.
+- Proteção do PIN contra tentativa e erro (`lib/admin-guard.js`): 5 PINs errados bloqueiam o IP por 15 min;
+  20 errados em 1 h (somando todos os IPs) bloqueiam a área para todos por 15 min (resposta 429).
+  As tentativas ficam na tabela `admin_attempts` do D1, criada automaticamente.
 - `GET /payment`: configuração pública do pagamento.
 - `POST /payment` com `action=confirm`: confere o pagamento na volta do checkout.
 - `POST /payment-webhook`: notificações do Mercado Pago.

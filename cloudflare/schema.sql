@@ -30,3 +30,11 @@ CREATE INDEX IF NOT EXISTS idx_appointments_date_time_status
 
 CREATE INDEX IF NOT EXISTS idx_appointments_hold
   ON appointments (status, expires_at);
+
+-- Tentativas de PIN da área do barbeiro (lib/admin-guard.js também cria sozinha).
+CREATE TABLE IF NOT EXISTS admin_attempts (
+  key TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL DEFAULT 0,
+  window_start INTEGER NOT NULL DEFAULT 0,
+  locked_until INTEGER NOT NULL DEFAULT 0
+);
